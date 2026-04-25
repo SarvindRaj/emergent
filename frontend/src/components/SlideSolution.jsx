@@ -169,8 +169,8 @@ const RECIPIENT_TREE = [
       {
         id: "rloc-1",
         label: "Usually operates from different locations",
-        angle: 22,
-        len: 70,
+        angle: 15,
+        len: 75,
         align: "right",
         maxWidth: 150,
         subStart: 0.46,
@@ -179,8 +179,8 @@ const RECIPIENT_TREE = [
       {
         id: "rloc-2",
         label: "Location does not match normal pattern",
-        angle: 50,
-        len: 70,
+        angle: 55,
+        len: 75,
         align: "right",
         maxWidth: 150,
         subStart: 0.48,
@@ -200,8 +200,8 @@ const RECIPIENT_TREE = [
       {
         id: "rus-1",
         label: "High frequency of incoming transfers",
-        angle: 158,
-        len: 70,
+        angle: 165,
+        len: 75,
         align: "left",
         maxWidth: 150,
         subStart: 0.52,
@@ -210,8 +210,8 @@ const RECIPIENT_TREE = [
       {
         id: "rus-2",
         label: "Active at unusual hours",
-        angle: 130,
-        len: 70,
+        angle: 125,
+        len: 75,
         align: "left",
         maxWidth: 150,
         subStart: 0.54,
