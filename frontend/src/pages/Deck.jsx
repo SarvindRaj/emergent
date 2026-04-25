@@ -4,6 +4,7 @@ import SlideTitle from "@/components/SlideTitle";
 import SlideContent from "@/components/SlideContent";
 import SlideProblem from "@/components/SlideProblem";
 import SlideSolution from "@/components/SlideSolution";
+import SlideGuardian from "@/components/SlideGuardian";
 import SlideImpact from "@/components/SlideImpact";
 import DeckNav from "@/components/DeckNav";
 
@@ -11,6 +12,7 @@ const SLIDES = [
   { kind: "title" },
   { kind: "problem" },
   { kind: "solution" },
+  { kind: "guardian" },
   { kind: "impact" },
   {
     kind: "content",
@@ -77,6 +79,8 @@ export default function Deck() {
             <SlideProblem active={index === i} />
           ) : s.kind === "solution" ? (
             <SlideSolution active={index === i} />
+          ) : s.kind === "guardian" ? (
+            <SlideGuardian active={index === i} />
           ) : s.kind === "impact" ? (
             <SlideImpact active={index === i} />
           ) : (
