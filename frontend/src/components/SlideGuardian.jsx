@@ -118,7 +118,7 @@ function VerticalDottedLine({ height = 80, visible, durationMs = 700 }) {
 
 // ---- Subtle sand-particle pulse around the Guardian icon -----------------
 
-function GuardianPulse({ active }) {
+function GuardianPulse({ active, color = "rgba(255,255,255,0.85)" }) {
   // 8 directions, slight distance variation
   const particles = Array.from({ length: 8 }, (_, i) => {
     const a = (i / 8) * Math.PI * 2;
@@ -142,11 +142,39 @@ function GuardianPulse({ active }) {
             style={{
               "--gx": `${p.dx}px`,
               "--gy": `${p.dy}px`,
+              backgroundColor: color,
               animationDelay: `${p.delay}s`,
             }}
           />
         ))}
     </div>
+  );
+}
+
+function Tick({ visible, color = "#7dd3a3" }) {
+  return (
+    <span
+      aria-hidden
+      className="inline-block ml-2 align-middle"
+      style={{
+        color,
+        opacity: visible ? 1 : 0,
+        transform: visible ? "scale(1)" : "scale(0.6)",
+        transition:
+          "opacity 500ms ease-out, transform 500ms cubic-bezier(0.2, 0.7, 0.3, 1.2)",
+      }}
+    >
+      <svg width="13" height="13" viewBox="0 0 16 16">
+        <path
+          d="M3.5 8.6 L7 12 L13 5"
+          fill="none"
+          stroke={color}
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
   );
 }
 
@@ -183,7 +211,11 @@ export default function SlideGuardian({ active }) {
   const showRisk = p >= 0.55;
   const showVConn = p >= 0.65;
   const showGuardian = p >= 0.74;
-  const showFinal = p >= 0.92;
+  const showFinal = p >= 0.94;
+  const showTick1 = p >= 0.82;
+  const showTick2 = p >= 0.86;
+  const showTick3 = p >= 0.9;
+  const GREEN = "#7dd3a3";
 
   return (
     <div
@@ -287,16 +319,25 @@ export default function SlideGuardian({ active }) {
             style={{ opacity: showGuardian ? 1 : 0 }}
           >
             <div className="relative w-[150px] h-[130px] flex items-center justify-center">
-              <GuardianPulse active={showGuardian} />
-              <DotIcon dots={PERSON_DOTS} size={92} r={2.5} />
+              <GuardianPulse active={showGuardian} color={GREEN} />
+              <DotIcon dots={PERSON_DOTS} size={92} r={2.5} color={GREEN} />
             </div>
             <p className="mt-2 text-sm sm:text-base tracking-[0.4em] uppercase text-white">
               Guardian Verification
             </p>
             <ul className="mt-4 text-center space-y-2 text-[13px] sm:text-[14px] text-white/85 leading-relaxed">
-              <li>Son receives request</li>
-              <li>Reviews transaction</li>
-              <li>Approves or denies</li>
+              <li>
+                Son receives request
+                <Tick visible={showTick1} color={GREEN} />
+              </li>
+              <li>
+                Reviews transaction
+                <Tick visible={showTick2} color={GREEN} />
+              </li>
+              <li>
+                Approves or denies
+                <Tick visible={showTick3} color={GREEN} />
+              </li>
             </ul>
           </div>
         </div>
@@ -324,7 +365,6 @@ export default function SlideGuardian({ active }) {
           width: 2.5px;
           height: 2.5px;
           border-radius: 9999px;
-          background: rgba(255,255,255,0.85);
           animation: zen-guardian-pulse 2.8s ease-out infinite;
           will-change: transform, opacity;
           pointer-events: none;
