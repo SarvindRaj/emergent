@@ -2,17 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import ZenSphere from "@/components/ZenSphere";
 import SlideTitle from "@/components/SlideTitle";
 import SlideContent from "@/components/SlideContent";
+import SlideProblem from "@/components/SlideProblem";
 import DeckNav from "@/components/DeckNav";
 
 const SLIDES = [
   { kind: "title" },
-  {
-    kind: "content",
-    label: "PROBLEM STATEMENT",
-    title: "Scams look normal until the money is gone",
-    subtext:
-      "Fraud hides inside everyday-looking transfers. Victims rarely notice until the funds have already cleared.",
-  },
+  { kind: "problem" },
   {
     kind: "content",
     label: "SOLUTION",
@@ -88,6 +83,8 @@ export default function Deck() {
         >
           {s.kind === "title" ? (
             <SlideTitle />
+          ) : s.kind === "problem" ? (
+            <SlideProblem active={index === i} />
           ) : (
             <SlideContent
               label={s.label}
