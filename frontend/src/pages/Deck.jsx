@@ -4,19 +4,14 @@ import SlideTitle from "@/components/SlideTitle";
 import SlideContent from "@/components/SlideContent";
 import SlideProblem from "@/components/SlideProblem";
 import SlideSolution from "@/components/SlideSolution";
+import SlideImpact from "@/components/SlideImpact";
 import DeckNav from "@/components/DeckNav";
 
 const SLIDES = [
   { kind: "title" },
   { kind: "problem" },
   { kind: "solution" },
-  {
-    kind: "content",
-    label: "IMPACT",
-    title: "Fraud stopped at the source",
-    subtext:
-      "Fewer chargebacks. Calmer customers. Trust that compounds with every clean transaction.",
-  },
+  { kind: "impact" },
   {
     kind: "content",
     label: "DEMO",
@@ -82,6 +77,8 @@ export default function Deck() {
             <SlideProblem active={index === i} />
           ) : s.kind === "solution" ? (
             <SlideSolution active={index === i} />
+          ) : s.kind === "impact" ? (
+            <SlideImpact active={index === i} />
           ) : (
             <SlideContent
               label={s.label}
