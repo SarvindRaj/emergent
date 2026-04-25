@@ -118,14 +118,11 @@ export default function SlideProblem({ active }) {
               </div>
             </div>
 
-            {/* media placeholder — fades in first */}
+            {/* reserved space below the balance — kept empty (no visible box) */}
             <div
               data-testid={`media-${col.id}`}
-              className={`mt-10 w-full flex-1 min-h-[180px] rounded-md border border-white/[0.07] transition-opacity duration-[900ms] ease-out ${
-                active ? "opacity-100" : "opacity-0"
-              }`}
-              style={{ transitionDelay: active ? "100ms" : "0ms" }}
-              aria-label={`${col.label} media placeholder`}
+              className="mt-10 w-full flex-1 min-h-[180px]"
+              aria-hidden
             />
           </div>
         ))}
@@ -155,7 +152,7 @@ export default function SlideProblem({ active }) {
           fontFamily: "'Inter', system-ui, sans-serif",
         }}
       >
-        Start scenario
+        Start scam
       </button>
     </div>
   );
