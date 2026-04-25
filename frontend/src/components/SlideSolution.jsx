@@ -166,6 +166,177 @@ function BehaviourBox({ title, icon, labels, progress, iconShown }) {
   );
 }
 
+/**
+ * UserBehaviourBox — hierarchical version of the LEFT section.
+ * One central user-icon (made of dots) labeled "User Behaviour".
+ * Three dotted main branches connect the icon to three category nodes:
+ *   Transaction behaviour, Location behaviour, Usage behaviour.
+ * Each category lists its supporting items as bullet points beside it.
+ */
+const USER_GROUPS = [
+  {
+    id: "transaction",
+    label: "Transaction behaviour",
+    x: 320,
+    y: 110,
+    items: [
+      "Usually spends around RM200 per week",
+      "Usually transfers to known contacts",
+    ],
+    start: 0.0,
+    end: 0.4,
+  },
+  {
+    id: "location",
+    label: "Location behaviour",
+    x: 320,
+    y: 230,
+    items: ["Usually transacts within Selangor"],
+    start: 0.15,
+    end: 0.55,
+  },
+  {
+    id: "usage",
+    label: "Usage behaviour",
+    x: 320,
+    y: 350,
+    items: ["Usually active during daytime"],
+    start: 0.3,
+    end: 0.7,
+  },
+];
+
+function UserBehaviourBox({ progress, iconShown }) {
+  const W = 720;
+  const H = 460;
+  const ICON_CX = 100;
+  const ICON_CY = H / 2;
+
+  return (
+    <div
+      data-testid="box-user-behaviour"
+      className="relative"
+      style={{ width: W, height: H }}
+    >
+      {/* section caption (matches right side's caption position) */}
+      <p
+        className="absolute top-0 left-0 text-xs sm:text-sm tracking-[0.4em] uppercase text-white/85"
+        style={{ fontFamily: "'Inter', system-ui, sans-serif" }}
+      >
+        USER BEHAVIOUR
+      </p>
+
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        width={W}
+        height={H}
+        className="absolute inset-0 overflow-visible"
+      >
+        {/* central user icon dots */}
+        {USER_ICON.map((d, i) => (
+          <circle
+            key={`d-${i}`}
+            cx={ICON_CX + d.x}
+            cy={ICON_CY + d.y}
+            r="2.4"
+            fill="white"
+            style={{
+              opacity: iconShown ? 1 : 0,
+              transition: `opacity 700ms ease-out ${i * 18}ms`,
+            }}
+          />
+        ))}
+
+        {/* dotted branches: icon → category node */}
+        {USER_GROUPS.map((g) => {
+          const dx = g.x - ICON_CX;
+          const dy = g.y - ICON_CY;
+          const dist = Math.hypot(dx, dy) || 1;
+          const ux = dx / dist;
+          const uy = dy / dist;
+          const sx = ICON_CX + ux * 36;
+          const sy = ICON_CY + uy * 36;
+          const ex = g.x - 12; // stop just left of the heading text
+          const ey = g.y;
+          const lp = Math.max(
+            0,
+            Math.min(1, (progress - g.start) / (g.end - g.start))
+          );
+          const cx2 = sx + (ex - sx) * lp;
+          const cy2 = sy + (ey - sy) * lp;
+          return (
+            <line
+              key={g.id}
+              x1={sx}
+              y1={sy}
+              x2={cx2}
+              y2={cy2}
+              stroke="rgba(255,255,255,0.45)"
+              strokeWidth="1"
+              strokeDasharray="2 4"
+              strokeLinecap="round"
+            />
+          );
+        })}
+      </svg>
+
+      {/* "User Behaviour" caption directly under the icon */}
+      <span
+        className={`absolute text-[12px] sm:text-[13px] text-white/85 tracking-wide whitespace-nowrap transition-opacity duration-700 ${
+          iconShown ? "opacity-100" : "opacity-0"
+        }`}
+        style={{
+          left: ICON_CX,
+          top: ICON_CY + 50,
+          transform: "translate(-50%, 0)",
+          transitionDelay: iconShown ? "400ms" : "0ms",
+          fontFamily: "'Inter', system-ui, sans-serif",
+        }}
+      >
+        User Behaviour
+      </span>
+
+      {/* category groups: heading + bullet items */}
+      {USER_GROUPS.map((g) => {
+        const visible = progress >= g.end;
+        return (
+          <div
+            key={g.id}
+            data-testid={`user-group-${g.id}`}
+            className="absolute transition-opacity duration-700"
+            style={{
+              left: g.x,
+              top: g.y - 9,
+              opacity: visible ? 1 : 0,
+              fontFamily: "'Inter', system-ui, sans-serif",
+              maxWidth: 320,
+            }}
+          >
+            <p className="text-[13px] sm:text-[14px] text-white/90 leading-tight">
+              {g.label}
+            </p>
+            <ul className="mt-2 space-y-1.5">
+              {g.items.map((item, i) => (
+                <li
+                  key={i}
+                  className="text-[11px] sm:text-[12px] text-white/55 leading-snug pl-3 relative"
+                >
+                  <span
+                    className="absolute left-0 top-[8px] w-[3px] h-[3px] rounded-full bg-white/40"
+                    aria-hidden
+                  />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+
 export default function SlideSolution({ active }) {
   const [iconShown, setIconShown] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -211,17 +382,14 @@ export default function SlideSolution({ active }) {
           data-testid="slide-title"
           className="mt-5 text-3xl sm:text-4xl lg:text-5xl text-white font-light leading-tight"
         >
-          Verify intent before money moves
+          Verify before money moves
         </h2>
       </header>
 
       {/* two equal sections, each with its centered behaviour visualization */}
       <div className="flex-1 flex justify-between items-center gap-10 sm:gap-16 mt-10">
         <div className="flex-1 flex justify-center">
-          <BehaviourBox
-            title="USER BEHAVIOUR"
-            icon={USER_ICON}
-            labels={USER_BRANCHES}
+          <UserBehaviourBox
             progress={progress}
             iconShown={iconShown}
           />
