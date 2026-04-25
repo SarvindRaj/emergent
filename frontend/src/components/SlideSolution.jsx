@@ -167,50 +167,101 @@ function BehaviourBox({ title, icon, labels, progress, iconShown }) {
 }
 
 /**
- * UserBehaviourBox — hierarchical version of the LEFT section.
- * One central user-icon (made of dots) labeled "User Behaviour".
- * Three dotted main branches connect the icon to three category nodes:
- *   Transaction behaviour, Location behaviour, Usage behaviour.
- * Each category lists its supporting items as bullet points beside it.
+ * UserBehaviourBox — central "User Behaviour" node with 3 main branches
+ * (Transaction, Location, Usage) radiating outward. Each main branch ends in
+ * a category label, and smaller dotted sub-branches extend further out to
+ * the supporting points.
  */
-const USER_GROUPS = [
-  {
-    id: "transaction",
-    label: "Transaction behaviour",
-    x: 320,
-    y: 110,
-    items: [
-      "Usually spends around RM200 per week",
-      "Usually transfers to known contacts",
-    ],
-    start: 0.0,
-    end: 0.4,
-  },
-  {
-    id: "location",
-    label: "Location behaviour",
-    x: 320,
-    y: 230,
-    items: ["Usually transacts within Selangor"],
-    start: 0.15,
-    end: 0.55,
-  },
-  {
-    id: "usage",
-    label: "Usage behaviour",
-    x: 320,
-    y: 350,
-    items: ["Usually active during daytime"],
-    start: 0.3,
-    end: 0.7,
-  },
-];
+const USER_TREE = {
+  iconCenter: { x: 360, y: 280 },
+  // main branches — angle in degrees, length in px, where category label sits
+  // animation thresholds are in [0..1] over the SlideSolution global progress
+  mains: [
+    {
+      id: "transaction",
+      label: "Transaction behaviour",
+      angle: -90, // top
+      len: 110,
+      labelDir: "above",
+      mainStart: 0.0,
+      mainEnd: 0.34,
+      // sub branches for this category
+      subs: [
+        {
+          id: "tx-1",
+          label: "Usually spends around RM200 per week",
+          angle: -55,
+          len: 95,
+          subStart: 0.4,
+          subEnd: 0.62,
+          align: "right", // text extends to the right of leaf point
+        },
+        {
+          id: "tx-2",
+          label: "Usually transfers to known contacts",
+          angle: -125,
+          len: 95,
+          subStart: 0.42,
+          subEnd: 0.64,
+          align: "left", // text extends to the left of leaf point
+        },
+      ],
+    },
+    {
+      id: "location",
+      label: "Location behaviour",
+      angle: 30, // lower-right
+      len: 110,
+      labelDir: "right",
+      mainStart: 0.06,
+      mainEnd: 0.4,
+      subs: [
+        {
+          id: "loc-1",
+          label: "Usually transacts within Selangor",
+          angle: 30,
+          len: 95,
+          subStart: 0.46,
+          subEnd: 0.7,
+          align: "right",
+        },
+      ],
+    },
+    {
+      id: "usage",
+      label: "Usage behaviour",
+      angle: 150, // lower-left
+      len: 110,
+      labelDir: "left",
+      mainStart: 0.12,
+      mainEnd: 0.46,
+      subs: [
+        {
+          id: "us-1",
+          label: "Usually active during daytime",
+          angle: 150,
+          len: 95,
+          subStart: 0.52,
+          subEnd: 0.76,
+          align: "left",
+        },
+      ],
+    },
+  ],
+};
+
+const dToR = (d) => (d * Math.PI) / 180;
+
+function lerpProgress(progress, start, end) {
+  return Math.max(0, Math.min(1, (progress - start) / (end - start)));
+}
 
 function UserBehaviourBox({ progress, iconShown }) {
   const W = 720;
-  const H = 460;
-  const ICON_CX = 100;
-  const ICON_CY = H / 2;
+  const H = 480;
+  const cx = USER_TREE.iconCenter.x;
+  const cy = USER_TREE.iconCenter.y;
+  const ICON_PAD = 36; // start of main branch sits outside the icon dots
 
   return (
     <div
@@ -218,13 +269,9 @@ function UserBehaviourBox({ progress, iconShown }) {
       className="relative"
       style={{ width: W, height: H }}
     >
-      {/* section caption (matches right side's caption position) */}
-      <p
-        className="absolute top-0 left-0 text-xs sm:text-sm tracking-[0.4em] uppercase text-white/85"
-        style={{ fontFamily: "'Inter', system-ui, sans-serif" }}
-      >
-        USER BEHAVIOUR
-      </p>
+      {/* the central "User Behaviour" caption already labels the icon —
+          no separate top-left section caption to keep the upper-left clear
+          for the Transaction leaf labels */}
 
       <svg
         viewBox={`0 0 ${W} ${H}`}
@@ -236,8 +283,8 @@ function UserBehaviourBox({ progress, iconShown }) {
         {USER_ICON.map((d, i) => (
           <circle
             key={`d-${i}`}
-            cx={ICON_CX + d.x}
-            cy={ICON_CY + d.y}
+            cx={cx + d.x}
+            cy={cy + d.y}
             r="2.4"
             fill="white"
             style={{
@@ -247,26 +294,19 @@ function UserBehaviourBox({ progress, iconShown }) {
           />
         ))}
 
-        {/* dotted branches: icon → category node */}
-        {USER_GROUPS.map((g) => {
-          const dx = g.x - ICON_CX;
-          const dy = g.y - ICON_CY;
-          const dist = Math.hypot(dx, dy) || 1;
-          const ux = dx / dist;
-          const uy = dy / dist;
-          const sx = ICON_CX + ux * 36;
-          const sy = ICON_CY + uy * 36;
-          const ex = g.x - 12; // stop just left of the heading text
-          const ey = g.y;
-          const lp = Math.max(
-            0,
-            Math.min(1, (progress - g.start) / (g.end - g.start))
-          );
+        {/* main branches: icon → category node */}
+        {USER_TREE.mains.map((m) => {
+          const a = dToR(m.angle);
+          const sx = cx + Math.cos(a) * ICON_PAD;
+          const sy = cy + Math.sin(a) * ICON_PAD;
+          const ex = cx + Math.cos(a) * (ICON_PAD + m.len);
+          const ey = cy + Math.sin(a) * (ICON_PAD + m.len);
+          const lp = lerpProgress(progress, m.mainStart, m.mainEnd);
           const cx2 = sx + (ex - sx) * lp;
           const cy2 = sy + (ey - sy) * lp;
           return (
             <line
-              key={g.id}
+              key={`main-${m.id}`}
               x1={sx}
               y1={sy}
               x2={cx2}
@@ -278,6 +318,81 @@ function UserBehaviourBox({ progress, iconShown }) {
             />
           );
         })}
+
+        {/* category junction dots */}
+        {USER_TREE.mains.map((m) => {
+          const a = dToR(m.angle);
+          const ex = cx + Math.cos(a) * (ICON_PAD + m.len);
+          const ey = cy + Math.sin(a) * (ICON_PAD + m.len);
+          const visible = progress >= m.mainEnd;
+          return (
+            <circle
+              key={`node-${m.id}`}
+              cx={ex}
+              cy={ey}
+              r="2.5"
+              fill="white"
+              style={{
+                opacity: visible ? 0.9 : 0,
+                transition: "opacity 500ms ease-out",
+              }}
+            />
+          );
+        })}
+
+        {/* sub branches: category → leaf */}
+        {USER_TREE.mains.flatMap((m) => {
+          const a = dToR(m.angle);
+          const startX = cx + Math.cos(a) * (ICON_PAD + m.len);
+          const startY = cy + Math.sin(a) * (ICON_PAD + m.len);
+          return m.subs.map((s) => {
+            const sa = dToR(s.angle);
+            const ex = startX + Math.cos(sa) * s.len;
+            const ey = startY + Math.sin(sa) * s.len;
+            const lp = lerpProgress(progress, s.subStart, s.subEnd);
+            const cx2 = startX + (ex - startX) * lp;
+            const cy2 = startY + (ey - startY) * lp;
+            return (
+              <line
+                key={`sub-${s.id}`}
+                x1={startX}
+                y1={startY}
+                x2={cx2}
+                y2={cy2}
+                stroke="rgba(255,255,255,0.35)"
+                strokeWidth="1"
+                strokeDasharray="2 4"
+                strokeLinecap="round"
+              />
+            );
+          });
+        })}
+
+        {/* leaf endpoint dots */}
+        {USER_TREE.mains.flatMap((m) => {
+          const a = dToR(m.angle);
+          const startX = cx + Math.cos(a) * (ICON_PAD + m.len);
+          const startY = cy + Math.sin(a) * (ICON_PAD + m.len);
+          return m.subs.map((s) => {
+            const sa = dToR(s.angle);
+            const ex = startX + Math.cos(sa) * s.len;
+            const ey = startY + Math.sin(sa) * s.len;
+            const visible = progress >= s.subEnd;
+            return (
+              <circle
+                key={`leaf-${s.id}`}
+                cx={ex}
+                cy={ey}
+                r="1.8"
+                fill="white"
+                style={{
+                  opacity: visible ? 0.7 : 0,
+                  transition: "opacity 500ms ease-out",
+                }}
+              />
+            );
+          });
+        })}
       </svg>
 
       {/* "User Behaviour" caption directly under the icon */}
@@ -286,8 +401,8 @@ function UserBehaviourBox({ progress, iconShown }) {
           iconShown ? "opacity-100" : "opacity-0"
         }`}
         style={{
-          left: ICON_CX,
-          top: ICON_CY + 50,
+          left: cx,
+          top: cy + 50,
           transform: "translate(-50%, 0)",
           transitionDelay: iconShown ? "400ms" : "0ms",
           fontFamily: "'Inter', system-ui, sans-serif",
@@ -296,41 +411,93 @@ function UserBehaviourBox({ progress, iconShown }) {
         User Behaviour
       </span>
 
-      {/* category groups: heading + bullet items */}
-      {USER_GROUPS.map((g) => {
-        const visible = progress >= g.end;
+      {/* category labels */}
+      {USER_TREE.mains.map((m) => {
+        const a = dToR(m.angle);
+        const ex = cx + Math.cos(a) * (ICON_PAD + m.len);
+        const ey = cy + Math.sin(a) * (ICON_PAD + m.len);
+        const visible = progress >= m.mainEnd;
+        const offset = 14;
+        let style = {};
+        if (m.labelDir === "above") {
+          style = {
+            left: ex,
+            top: ey - offset,
+            transform: "translate(-50%, -100%)",
+            textAlign: "center",
+          };
+        } else if (m.labelDir === "right") {
+          style = {
+            left: ex + offset,
+            top: ey,
+            transform: "translate(0, -50%)",
+            textAlign: "left",
+          };
+        } else if (m.labelDir === "left") {
+          style = {
+            left: ex - offset,
+            top: ey,
+            transform: "translate(-100%, -50%)",
+            textAlign: "right",
+          };
+        }
         return (
-          <div
-            key={g.id}
-            data-testid={`user-group-${g.id}`}
-            className="absolute transition-opacity duration-700"
+          <span
+            key={`cat-${m.id}`}
+            data-testid={`user-cat-${m.id}`}
+            className="absolute text-[13px] sm:text-[14px] text-white/90 whitespace-nowrap pointer-events-none transition-opacity duration-700"
             style={{
-              left: g.x,
-              top: g.y - 9,
+              ...style,
               opacity: visible ? 1 : 0,
               fontFamily: "'Inter', system-ui, sans-serif",
-              maxWidth: 320,
             }}
           >
-            <p className="text-[13px] sm:text-[14px] text-white/90 leading-tight">
-              {g.label}
-            </p>
-            <ul className="mt-2 space-y-1.5">
-              {g.items.map((item, i) => (
-                <li
-                  key={i}
-                  className="text-[11px] sm:text-[12px] text-white/55 leading-snug pl-3 relative"
-                >
-                  <span
-                    className="absolute left-0 top-[8px] w-[3px] h-[3px] rounded-full bg-white/40"
-                    aria-hidden
-                  />
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
+            {m.label}
+          </span>
         );
+      })}
+
+      {/* leaf labels */}
+      {USER_TREE.mains.flatMap((m) => {
+        const a = dToR(m.angle);
+        const startX = cx + Math.cos(a) * (ICON_PAD + m.len);
+        const startY = cy + Math.sin(a) * (ICON_PAD + m.len);
+        return m.subs.map((s) => {
+          const sa = dToR(s.angle);
+          const ex = startX + Math.cos(sa) * s.len;
+          const ey = startY + Math.sin(sa) * s.len;
+          const visible = progress >= s.subEnd;
+          const offset = 10;
+          const style =
+            s.align === "right"
+              ? {
+                  left: ex + offset,
+                  top: ey,
+                  transform: "translate(0, -50%)",
+                  textAlign: "left",
+                }
+              : {
+                  left: ex - offset,
+                  top: ey,
+                  transform: "translate(-100%, -50%)",
+                  textAlign: "right",
+                };
+          return (
+            <span
+              key={`leaf-${s.id}`}
+              data-testid={`user-leaf-${s.id}`}
+              className="absolute text-[11px] sm:text-[12px] text-white/55 leading-snug pointer-events-none transition-opacity duration-700"
+              style={{
+                ...style,
+                opacity: visible ? 1 : 0,
+                maxWidth: 220,
+                fontFamily: "'Inter', system-ui, sans-serif",
+              }}
+            >
+              {s.label}
+            </span>
+          );
+        });
       })}
     </div>
   );
@@ -351,7 +518,7 @@ export default function SlideSolution({ active }) {
 
     // start extending lines after icons have settled
     const startAt = performance.now() + 900;
-    const dur = 1600;
+    const dur = 2400;
     let raf;
     const tick = (now) => {
       const t = Math.max(0, Math.min(1, (now - startAt) / dur));
