@@ -42,8 +42,22 @@ export default function SlideImpact({ active }) {
   }, [started]);
 
   const columns = [
-    { id: "qr", label: "QR PAYMENT SCAM" },
-    { id: "call", label: "CALL SCAM" },
+    {
+      id: "qr",
+      label: "QR PAYMENT SCAM",
+      image:
+        "https://customer-assets.emergentagent.com/job_particle-zen-flow/artifacts/mrbkys9h_ChatGPT%20Image%20Apr%2026%2C%202026%2C%2002_49_30%20AM.png",
+      imageAlt:
+        "News article: Couple arrested in Melaka over QR code receipt scam targeting retailers",
+    },
+    {
+      id: "call",
+      label: "CALL SCAM",
+      image:
+        "https://customer-assets.emergentagent.com/job_particle-zen-flow/artifacts/amu0gowe_ChatGPT%20Image%20Apr%2026%2C%202026%2C%2002_43_54%20AM.png",
+      imageAlt:
+        "News article: Lecturer loses nearly RM100,000 in phone scam posing as police, insurer",
+    },
   ];
 
   return (
@@ -125,15 +139,32 @@ export default function SlideImpact({ active }) {
               </div>
             </div>
 
-            {/* large empty media placeholder — same as slide 2 */}
-            <div
-              data-testid={`media-${col.id}`}
-              className={`mt-10 w-full flex-1 min-h-[180px] rounded-md border border-white/[0.07] transition-opacity duration-[900ms] ease-out ${
-                active ? "opacity-100" : "opacity-0"
-              }`}
-              style={{ transitionDelay: active ? "100ms" : "0ms" }}
-              aria-label={`${col.label} media placeholder`}
-            />
+            {/* media area: image when provided, plain reserved space otherwise */}
+            {col.image ? (
+              <div
+                data-testid={`media-${col.id}`}
+                className={`mt-10 w-full flex-1 min-h-[180px] rounded-md overflow-hidden bg-black/40 transition-opacity duration-[900ms] ease-out ${
+                  active ? "opacity-100" : "opacity-0"
+                }`}
+                style={{ transitionDelay: active ? "100ms" : "0ms" }}
+              >
+                <img
+                  src={col.image}
+                  alt={col.imageAlt || ""}
+                  className="w-full h-full object-cover object-top"
+                  draggable={false}
+                />
+              </div>
+            ) : (
+              <div
+                data-testid={`media-${col.id}`}
+                className={`mt-10 w-full flex-1 min-h-[180px] transition-opacity duration-[900ms] ease-out ${
+                  active ? "opacity-100" : "opacity-0"
+                }`}
+                style={{ transitionDelay: active ? "100ms" : "0ms" }}
+                aria-label={`${col.label} media placeholder`}
+              />
+            )}
           </div>
         ))}
       </div>
