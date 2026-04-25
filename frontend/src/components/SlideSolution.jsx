@@ -1,18 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Slide 3 — Solution.
  * Two symmetrical hierarchical tree visualizations: User Behaviour (left)
- * and Recipient Behaviour (right). Each has a central icon labeled with
- * "<Role> Behaviour", three main dotted branches to category junctions, and
- * smaller dotted sub-branches to the leaf labels. Animation is minimal:
- * icon fades in → main branches extend → category labels fade in → sub
- * branches extend → leaf labels fade in → fully static.
+ * and Recipient Behaviour (right). Both boxes share identical intrinsic
+ * dimensions and are wrapped in `ScaledFit`, which scales the box down to
+ * fit narrower viewports while keeping the aspect ratio.
  */
 
 // ---- Icon dot patterns ----------------------------------------------------
 
-// User silhouette (head + shoulders)
 const USER_ICON = (() => {
   const dots = [];
   const headR = 11;
@@ -32,7 +29,6 @@ const USER_ICON = (() => {
   return dots;
 })();
 
-// Recipient ring with center dot
 const RECIPIENT_ICON = (() => {
   const dots = [];
   const r = 18;
@@ -133,8 +129,9 @@ const RECIPIENT_TREE = [
         id: "rx-1",
         label: "Usually receives around RM500 in sales",
         angle: -125,
-        len: 95,
+        len: 88,
         align: "left",
+        maxWidth: 165,
         subStart: 0.4,
         subEnd: 0.62,
       },
@@ -142,8 +139,9 @@ const RECIPIENT_TREE = [
         id: "rx-2",
         label: "Immediately transfers out after receiving money",
         angle: -90,
-        len: 95,
+        len: 92,
         align: "above",
+        maxWidth: 200,
         subStart: 0.42,
         subEnd: 0.64,
       },
@@ -151,8 +149,9 @@ const RECIPIENT_TREE = [
         id: "rx-3",
         label: "Linked to suspicious transactions",
         angle: -55,
-        len: 95,
+        len: 88,
         align: "right",
+        maxWidth: 165,
         subStart: 0.44,
         subEnd: 0.66,
       },
@@ -170,9 +169,10 @@ const RECIPIENT_TREE = [
       {
         id: "rloc-1",
         label: "Usually operates from different locations",
-        angle: 18,
-        len: 80,
+        angle: 22,
+        len: 70,
         align: "right",
+        maxWidth: 150,
         subStart: 0.46,
         subEnd: 0.7,
       },
@@ -180,8 +180,9 @@ const RECIPIENT_TREE = [
         id: "rloc-2",
         label: "Location does not match normal pattern",
         angle: 50,
-        len: 80,
+        len: 70,
         align: "right",
+        maxWidth: 150,
         subStart: 0.48,
         subEnd: 0.72,
       },
@@ -199,9 +200,10 @@ const RECIPIENT_TREE = [
       {
         id: "rus-1",
         label: "High frequency of incoming transfers",
-        angle: 162,
-        len: 80,
+        angle: 158,
+        len: 70,
         align: "left",
+        maxWidth: 150,
         subStart: 0.52,
         subEnd: 0.76,
       },
@@ -209,8 +211,9 @@ const RECIPIENT_TREE = [
         id: "rus-2",
         label: "Active at unusual hours",
         angle: 130,
-        len: 80,
+        len: 70,
         align: "left",
+        maxWidth: 150,
         subStart: 0.54,
         subEnd: 0.78,
       },
@@ -273,6 +276,50 @@ function leafLabelStyle(align, ex, ey, offset = 10) {
   };
 }
 
+// ---- ScaledFit: scales a fixed-sized child to fit a fluid container -------
+
+function ScaledFit({ width, height, children }) {
+  const wrapRef = useRef(null);
+  const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const measure = () => {
+      const cw = el.clientWidth;
+      const ch = el.clientHeight;
+      if (!cw || !ch) return;
+      setScale(Math.min(1, cw / width, ch / height));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [width, height]);
+
+  return (
+    <div
+      ref={wrapRef}
+      className="relative w-full"
+      style={{ height: height * scale, maxWidth: width }}
+    >
+      <div
+        style={{
+          width,
+          height,
+          transform: `scale(${scale})`,
+          transformOrigin: "top left",
+          position: "absolute",
+          top: 0,
+          left: 0,
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 // ---- Generic tree visualisation -------------------------------------------
 
 function TreeBox({
@@ -285,7 +332,7 @@ function TreeBox({
   tree,
   progress,
   iconShown,
-  leafMaxWidth = 200,
+  defaultLeafMaxWidth = 200,
 }) {
   const { x: cx, y: cy } = iconCenter;
   const ICON_PAD = 36;
@@ -302,7 +349,6 @@ function TreeBox({
         height={H}
         className="absolute inset-0 overflow-visible"
       >
-        {/* central icon */}
         {icon.map((d, i) => (
           <circle
             key={`d-${i}`}
@@ -317,7 +363,6 @@ function TreeBox({
           />
         ))}
 
-        {/* main branches: icon → category junction */}
         {tree.map((m) => {
           const a = dToR(m.angle);
           const sx = cx + Math.cos(a) * ICON_PAD;
@@ -340,7 +385,6 @@ function TreeBox({
           );
         })}
 
-        {/* category junction dots */}
         {tree.map((m) => {
           const a = dToR(m.angle);
           const ex = cx + Math.cos(a) * (ICON_PAD + m.len);
@@ -361,7 +405,6 @@ function TreeBox({
           );
         })}
 
-        {/* sub branches: category → leaf */}
         {tree.flatMap((m) => {
           const a = dToR(m.angle);
           const sxJ = cx + Math.cos(a) * (ICON_PAD + m.len);
@@ -387,7 +430,6 @@ function TreeBox({
           });
         })}
 
-        {/* leaf endpoint dots */}
         {tree.flatMap((m) => {
           const a = dToR(m.angle);
           const sxJ = cx + Math.cos(a) * (ICON_PAD + m.len);
@@ -414,7 +456,6 @@ function TreeBox({
         })}
       </svg>
 
-      {/* root label under the icon */}
       <span
         className={`absolute text-[12px] sm:text-[13px] text-white/85 tracking-wide whitespace-nowrap transition-opacity duration-700 ${
           iconShown ? "opacity-100" : "opacity-0"
@@ -430,7 +471,6 @@ function TreeBox({
         {rootLabel}
       </span>
 
-      {/* category labels */}
       {tree.map((m) => {
         const a = dToR(m.angle);
         const ex = cx + Math.cos(a) * (ICON_PAD + m.len);
@@ -452,7 +492,6 @@ function TreeBox({
         );
       })}
 
-      {/* leaf labels */}
       {tree.flatMap((m) => {
         const a = dToR(m.angle);
         const sxJ = cx + Math.cos(a) * (ICON_PAD + m.len);
@@ -470,7 +509,7 @@ function TreeBox({
               style={{
                 ...leafLabelStyle(s.align, ex, ey),
                 opacity: visible ? 1 : 0,
-                maxWidth: leafMaxWidth,
+                maxWidth: s.maxWidth ?? defaultLeafMaxWidth,
                 fontFamily: "'Inter', system-ui, sans-serif",
               }}
             >
@@ -484,6 +523,10 @@ function TreeBox({
 }
 
 // ---- Slide ----------------------------------------------------------------
+
+const BOX_W = 720;
+const BOX_H = 480;
+const ICON_CENTER = { x: 360, y: 280 };
 
 export default function SlideSolution({ active }) {
   const [iconShown, setIconShown] = useState(false);
@@ -513,7 +556,7 @@ export default function SlideSolution({ active }) {
 
   return (
     <div
-      className="absolute inset-0 flex flex-col px-10 sm:px-16 lg:px-24 pt-14 pb-28"
+      className="absolute inset-0 flex flex-col px-8 sm:px-12 lg:px-20 pt-14 pb-28"
       style={{ fontFamily: "'Inter', system-ui, sans-serif" }}
     >
       <header className="w-full text-center">
@@ -531,34 +574,38 @@ export default function SlideSolution({ active }) {
         </h2>
       </header>
 
-      <div className="flex-1 flex justify-between items-center gap-10 sm:gap-16 mt-10">
-        <div className="flex-1 flex justify-center">
-          <TreeBox
-            testid="user"
-            W={720}
-            H={480}
-            iconCenter={{ x: 360, y: 280 }}
-            icon={USER_ICON}
-            rootLabel="User Behaviour"
-            tree={USER_TREE}
-            progress={progress}
-            iconShown={iconShown}
-            leafMaxWidth={220}
-          />
+      <div className="flex-1 flex justify-between items-center gap-6 sm:gap-10 mt-10 min-h-0">
+        <div className="flex-1 flex justify-center min-w-0">
+          <ScaledFit width={BOX_W} height={BOX_H}>
+            <TreeBox
+              testid="user"
+              W={BOX_W}
+              H={BOX_H}
+              iconCenter={ICON_CENTER}
+              icon={USER_ICON}
+              rootLabel="User Behaviour"
+              tree={USER_TREE}
+              progress={progress}
+              iconShown={iconShown}
+              defaultLeafMaxWidth={220}
+            />
+          </ScaledFit>
         </div>
-        <div className="flex-1 flex justify-center">
-          <TreeBox
-            testid="recipient"
-            W={800}
-            H={500}
-            iconCenter={{ x: 400, y: 290 }}
-            icon={RECIPIENT_ICON}
-            rootLabel="Recipient Behaviour"
-            tree={RECIPIENT_TREE}
-            progress={progress}
-            iconShown={iconShown}
-            leafMaxWidth={190}
-          />
+        <div className="flex-1 flex justify-center min-w-0">
+          <ScaledFit width={BOX_W} height={BOX_H}>
+            <TreeBox
+              testid="recipient"
+              W={BOX_W}
+              H={BOX_H}
+              iconCenter={ICON_CENTER}
+              icon={RECIPIENT_ICON}
+              rootLabel="Recipient Behaviour"
+              tree={RECIPIENT_TREE}
+              progress={progress}
+              iconShown={iconShown}
+              defaultLeafMaxWidth={170}
+            />
+          </ScaledFit>
         </div>
       </div>
     </div>
