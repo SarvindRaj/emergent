@@ -3,18 +3,13 @@ import ZenSphere from "@/components/ZenSphere";
 import SlideTitle from "@/components/SlideTitle";
 import SlideContent from "@/components/SlideContent";
 import SlideProblem from "@/components/SlideProblem";
+import SlideSolution from "@/components/SlideSolution";
 import DeckNav from "@/components/DeckNav";
 
 const SLIDES = [
   { kind: "title" },
   { kind: "problem" },
-  {
-    kind: "content",
-    label: "SOLUTION",
-    title: "Verify intent before money moves",
-    subtext:
-      "ZenPay scores every transfer in milliseconds — quietly, before it ever leaves the wallet.",
-  },
+  { kind: "solution" },
   {
     kind: "content",
     label: "IMPACT",
@@ -85,6 +80,8 @@ export default function Deck() {
             <SlideTitle />
           ) : s.kind === "problem" ? (
             <SlideProblem active={index === i} />
+          ) : s.kind === "solution" ? (
+            <SlideSolution active={index === i} />
           ) : (
             <SlideContent
               label={s.label}
